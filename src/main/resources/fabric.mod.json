@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "monobridge",
+  "version": "${version}",
+  "name": "MonoBridge",
+  "description": "Flexing and Fear the Chimps Bridge Mod",
+  "authors": ["Monoto"],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/monobridge/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-datagen": [
+      "me.monoto.monobridge.client.MonobridgeDataGenerator"
+    ],
+    "client": [
+      "me.monoto.monobridge.client.MonobridgeClient"
+    ],
+    "main": [
+      "me.monoto.monobridge.Monobridge"
+    ]
+  },
+  "mixins": [
+    "monobridge.mixins.json",
+    {
+      "config": "monobridge.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
