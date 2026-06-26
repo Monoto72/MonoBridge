@@ -3,7 +3,7 @@ package me.monoto.monobridge.client.subcommands;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.monoto.monobridge.client.MonobridgeClient;
 import me.monoto.monobridge.client.utils.ChatUI;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -15,7 +15,7 @@ public final class HelpCommand {
     private HelpCommand() {}
 
     public static LiteralCommandNode<FabricClientCommandSource> build(String baseCommandName, Map<String, String> usageMap) {
-        return ClientCommandManager.literal("help")
+        return ClientCommands.literal("help")
                 .executes(ctx -> runHelpCommand(baseCommandName, usageMap))
                 .build();
     }

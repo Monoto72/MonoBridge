@@ -1,5 +1,6 @@
 package me.monoto.monobridge.client;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.monoto.monobridge.client.stores.BlockedPlayersStore;
 import me.monoto.monobridge.client.records.ParsedGuildMessage;
@@ -10,8 +11,8 @@ import me.monoto.monobridge.client.subcommands.HelpCommand;
 import me.monoto.monobridge.client.utils.ChatUI;
 import me.monoto.monobridge.client.utils.GuildMessageParser;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -39,6 +40,13 @@ public class MonobridgeClient implements ClientModInitializer {
     public static ConfigStore configStore;
     public static boolean showBlocked = true;
 
+    /**
+     * Re-entrancy guard: set to true while we are dispatching a bridge message
+     * via audience.sendMessage(). This prevents the injected component from
+     * looping back through ALLOW_GAME → GAME_CANCELED → sendMessage → …
+     */
+    private static volatile boolean dispatchingBridgeMessage = false;
+
     @Override
     public void onInitializeClient() {
         Path configDir = FabricLoader.getInstance().getConfigDir();
@@ -54,11 +62,13 @@ public class MonobridgeClient implements ClientModInitializer {
         blockedStore = new BlockedPlayersStore(blockedFile);
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.getRoot().addChild(buildRootCommand(MOD_INFER));
-            dispatcher.getRoot().addChild(buildRootCommand("fc"));
+            dispatcher.register(buildRootCommand(MOD_INFER));
+            dispatcher.register(buildRootCommand("fc"));
         });
 
         ClientReceiveMessageEvents.ALLOW_GAME.register((component, overlay) -> {
+            if (dispatchingBridgeMessage) return true;
+
             String stripped = component.getString().replaceAll("§[0-9a-fk-or]", "");
             stripped = normalizeIncoming(stripped);
 
@@ -70,6 +80,8 @@ public class MonobridgeClient implements ClientModInitializer {
         });
 
         ClientReceiveMessageEvents.GAME_CANCELED.register((component, overlay) -> {
+            if (dispatchingBridgeMessage) return;
+
             String stripped = component.getString().replaceAll("§[0-9a-fk-or]", "");
             stripped = normalizeIncoming(stripped);
 
@@ -87,42 +99,46 @@ public class MonobridgeClient implements ClientModInitializer {
 
             if (blockedStore.isBlocked(sender)) return;
 
+            Component toSend;
+
             if (msg.isRouted()) {
                 boolean recipBlocked = blockedStore.isBlocked(recipient);
 
                 if (recipBlocked) {
                     if (!showBlocked) return;
-
-                    Component rebuilt = buildBridgedMessageWithBlockedRecipient(msg, recipient);
-                    audience.sendMessage(rebuilt);
-                    return;
+                    toSend = buildBridgedMessageWithBlockedRecipient(msg, recipient);
+                } else {
+                    toSend = getRebuilt(msg);
                 }
+            } else {
+                toSend = getRebuilt(msg);
             }
 
-            audience.sendMessage(getRebuilt(msg));
+            dispatchingBridgeMessage = true;
+            try {
+                audience.sendMessage(toSend);
+            } finally {
+                dispatchingBridgeMessage = false;
+            }
         });
     }
 
-    private static LiteralCommandNode<FabricClientCommandSource> buildRootCommand(String name) {
-        LiteralCommandNode<FabricClientCommandSource> root = ClientCommandManager.literal(name)
+    private static LiteralArgumentBuilder<FabricClientCommandSource> buildRootCommand(String name) {
+        Map<String, String> usageMap = new LinkedHashMap<>();
+        usageMap.put("block", "Show this help message");
+        usageMap.put("botname <name>", "Set the bot name");
+        usageMap.put("help", "Shows this help menu");
+
+        return ClientCommands.literal(name)
                 .executes(ctx -> {
                     MinecraftClientAudiences.of().audience().sendMessage(
                             ChatUI.helpHint(name)
                     );
                     return 1;
                 })
-                .build();
-
-        Map<String, String> usageMap = new LinkedHashMap<>();
-        usageMap.put("block", "Show this help message");
-        usageMap.put("botname <name>", "Set the bot name");
-        usageMap.put("help", "Shows this help menu");
-
-        root.addChild(BlockCommand.build(name));
-        root.addChild(BotNameCommand.build(name));
-        root.addChild(HelpCommand.build(name, usageMap));
-
-        return root;
+                .then(BlockCommand.build(name))
+                .then(BotNameCommand.build(name))
+                .then(HelpCommand.build(name, usageMap));
     }
 
     private static String normalizeIncoming(String s) {

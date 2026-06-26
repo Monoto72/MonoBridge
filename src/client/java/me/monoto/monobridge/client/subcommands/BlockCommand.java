@@ -7,7 +7,7 @@ import me.monoto.monobridge.client.MonobridgeClient;
 import me.monoto.monobridge.client.stores.BlockedPlayersStore;
 import me.monoto.monobridge.client.utils.BlockedPlayersUtils;
 import me.monoto.monobridge.client.utils.ChatUI;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -29,17 +29,17 @@ public final class BlockCommand {
         usageMap.put("block list [page]", "List blocked players");
         usageMap.put("block clear", "Clear the blocklist");
 
-        return ClientCommandManager.literal("block")
+        return ClientCommands.literal("block")
                 .executes(ctx -> HelpCommand.runHelpCommand(baseCommandName, usageMap))
 
-                .then(ClientCommandManager.literal("add")
+                .then(ClientCommands.literal("add")
                         // /<base> block add   (missing name)
                         .executes(ctx -> {
                             sendUsage(baseCommandName, "block add <name>");
                             return 1;
                         })
                         // /<base> block add <name>
-                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                        .then(ClientCommands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> {
                                     BlockedPlayersStore store = MonobridgeClient.blockedStore;
                                     if (store == null) return 0;
@@ -51,14 +51,14 @@ public final class BlockCommand {
                                     return 1;
                                 })))
 
-                .then(ClientCommandManager.literal("remove")
+                .then(ClientCommands.literal("remove")
                         // /<base> block remove  (missing name)
                         .executes(ctx -> {
                             sendUsage(baseCommandName, "block remove <name>");
                             return 1;
                         })
                         // /<base> block remove <name>
-                        .then(ClientCommandManager.argument("name", StringArgumentType.word())
+                        .then(ClientCommands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> {
                                     BlockedPlayersStore store = MonobridgeClient.blockedStore;
                                     if (store == null) return 0;
@@ -70,7 +70,7 @@ public final class BlockCommand {
                                     return 1;
                                 })))
 
-                .then(ClientCommandManager.literal("clear")
+                .then(ClientCommands.literal("clear")
                         .executes(ctx -> {
                             BlockedPlayersStore store = MonobridgeClient.blockedStore;
                             if (store == null) return 0;
@@ -80,9 +80,9 @@ public final class BlockCommand {
                             return 1;
                         }))
 
-                .then(ClientCommandManager.literal("list")
+                .then(ClientCommands.literal("list")
                         .executes(ctx -> listPage(1))
-                        .then(ClientCommandManager.argument("page", IntegerArgumentType.integer(1))
+                        .then(ClientCommands.argument("page", IntegerArgumentType.integer(1))
                                 .executes(ctx -> {
                                     int page = IntegerArgumentType.getInteger(ctx, "page");
                                     return listPage(page);

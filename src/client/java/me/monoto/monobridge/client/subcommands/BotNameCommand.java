@@ -5,7 +5,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import me.monoto.monobridge.client.MonobridgeClient;
 import me.monoto.monobridge.client.stores.ConfigStore;
 import me.monoto.monobridge.client.utils.ChatUI;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.kyori.adventure.text.Component;
 
@@ -14,7 +14,7 @@ public final class BotNameCommand {
     private BotNameCommand() {}
 
     public static LiteralCommandNode<FabricClientCommandSource> build(String baseCommandName) {
-        return ClientCommandManager.literal("botname")
+        return ClientCommands.literal("botname")
                 .executes(ctx -> {
                     ConfigStore config = MonobridgeClient.configStore;
                     if (config == null || MonobridgeClient.audience == null) return 0;
@@ -26,7 +26,7 @@ public final class BotNameCommand {
                     );
                     return 1;
                 })
-                .then(ClientCommandManager.argument("name", StringArgumentType.greedyString())
+                .then(ClientCommands.argument("name", StringArgumentType.greedyString())
                         .executes(ctx -> {
                             ConfigStore config = MonobridgeClient.configStore;
                             if (config == null || MonobridgeClient.audience == null) return 0;
