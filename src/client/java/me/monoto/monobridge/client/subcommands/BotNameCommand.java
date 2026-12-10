@@ -17,7 +17,7 @@ public final class BotNameCommand {
         return ClientCommands.literal("botname")
                 .executes(ctx -> {
                     ConfigStore config = MonobridgeClient.configStore;
-                    if (config == null || MonobridgeClient.audience == null) return 0;
+                    if (config == null) return 0;
 
                     MonobridgeClient.audience.sendMessage(
                             ChatUI.prefix()
@@ -29,24 +29,11 @@ public final class BotNameCommand {
                 .then(ClientCommands.argument("name", StringArgumentType.greedyString())
                         .executes(ctx -> {
                             ConfigStore config = MonobridgeClient.configStore;
-                            if (config == null || MonobridgeClient.audience == null) return 0;
+                            if (config == null) return 0;
 
                             String name = StringArgumentType.getString(ctx, "name").trim();
                             if (name.isEmpty()) {
-                                String usage = "botname <name>";
-                                String display = "/" + baseCommandName + " " + usage;
-                                String suggest = "/" + baseCommandName + " botname ";
-
-                                MonobridgeClient.audience.sendMessage(
-                                        ChatUI.prefix()
-                                                .append(Component.text("Usage: ", ChatUI.TEXT))
-                                                .append(ChatUI.buttonSuggest(
-                                                        display,
-                                                        suggest,
-                                                        ChatUI.hover("Click to paste into chat"),
-                                                        ChatUI.BTN
-                                                ))
-                                );
+                                MonobridgeClient.audience.sendMessage(ChatUI.usage(baseCommandName, "botname <name>"));
                                 return 1;
                             }
 
@@ -59,7 +46,6 @@ public final class BotNameCommand {
                             );
                             return 1;
                         }))
-
                 .build();
     }
 }

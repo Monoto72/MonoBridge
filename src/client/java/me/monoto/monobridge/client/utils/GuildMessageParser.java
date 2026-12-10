@@ -2,7 +2,7 @@ package me.monoto.monobridge.client.utils;
 
 import me.monoto.monobridge.client.records.ParsedGuildMessage;
 
-public class GuildMessageParser {
+public final class GuildMessageParser {
     private GuildMessageParser() {}
 
     public static ParsedGuildMessage parse(String content) {

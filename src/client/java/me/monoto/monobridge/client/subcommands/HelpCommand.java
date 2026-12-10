@@ -32,27 +32,15 @@ public final class HelpCommand {
         );
         audience.sendMessage(ChatUI.bar());
 
-        for (Map.Entry<String, String> entry : usageMap.entrySet()) {
-            String cmd = entry.getKey();
-            String desc = entry.getValue();
-
+        usageMap.forEach((cmd, desc) -> {
             String full = (cmd == null || cmd.isBlank())
                     ? "/" + baseCommandName
                     : "/" + baseCommandName + " " + cmd.trim();
 
-            Component clickableCmd = ChatUI.buttonSuggest(
-                    full,
-                    full,
-                    ChatUI.hover("Click to paste into chat"),
-                    ChatUI.BTN
-            );
-
-            Component line = Component.text("• ", ChatUI.TEXT)
-                    .append(clickableCmd)
-                    .append(Component.text(" - " + desc, ChatUI.TEXT));
-
-            audience.sendMessage(line);
-        }
+            audience.sendMessage(Component.text("• ", ChatUI.TEXT)
+                    .append(ChatUI.pasteButton(full, ChatUI.BTN))
+                    .append(Component.text(" - " + desc, ChatUI.TEXT)));
+        });
 
         audience.sendMessage(Component.empty());
         audience.sendMessage(

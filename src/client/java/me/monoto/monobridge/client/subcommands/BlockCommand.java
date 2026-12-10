@@ -9,11 +9,11 @@ import me.monoto.monobridge.client.utils.BlockedPlayersUtils;
 import me.monoto.monobridge.client.utils.ChatUI;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 public final class BlockCommand {
 
@@ -33,95 +33,51 @@ public final class BlockCommand {
                 .executes(ctx -> HelpCommand.runHelpCommand(baseCommandName, usageMap))
 
                 .then(ClientCommands.literal("add")
-                        // /<base> block add   (missing name)
-                        .executes(ctx -> {
-                            sendUsage(baseCommandName, "block add <name>");
-                            return 1;
-                        })
-                        // /<base> block add <name>
+                        .executes(ctx -> sendUsage(baseCommandName, "block add <name>"))
                         .then(ClientCommands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> {
-                                    BlockedPlayersStore store = MonobridgeClient.blockedStore;
-                                    if (store == null) return 0;
-
                                     String name = StringArgumentType.getString(ctx, "name");
-                                    boolean added = store.addPlayer(name);
-
-                                    audience().sendMessage(BlockedPlayersUtils.addMsg(name, added));
-                                    return 1;
+                                    return withStore(store ->
+                                            BlockedPlayersUtils.addMsg(name, store.addPlayer(name)));
                                 })))
 
                 .then(ClientCommands.literal("remove")
-                        // /<base> block remove  (missing name)
-                        .executes(ctx -> {
-                            sendUsage(baseCommandName, "block remove <name>");
-                            return 1;
-                        })
-                        // /<base> block remove <name>
+                        .executes(ctx -> sendUsage(baseCommandName, "block remove <name>"))
                         .then(ClientCommands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> {
-                                    BlockedPlayersStore store = MonobridgeClient.blockedStore;
-                                    if (store == null) return 0;
-
                                     String name = StringArgumentType.getString(ctx, "name");
-                                    boolean removed = store.removePlayer(name);
-
-                                    audience().sendMessage(BlockedPlayersUtils.removeMsg(name, removed));
-                                    return 1;
+                                    return withStore(store ->
+                                            BlockedPlayersUtils.removeMsg(name, store.removePlayer(name)));
                                 })))
 
                 .then(ClientCommands.literal("clear")
-                        .executes(ctx -> {
-                            BlockedPlayersStore store = MonobridgeClient.blockedStore;
-                            if (store == null) return 0;
-
+                        .executes(ctx -> withStore(store -> {
                             store.removeAllPlayers();
-                            audience().sendMessage(BlockedPlayersUtils.clearMsg());
-                            return 1;
-                        }))
+                            return BlockedPlayersUtils.clearMsg();
+                        })))
 
                 .then(ClientCommands.literal("list")
                         .executes(ctx -> listPage(1))
                         .then(ClientCommands.argument("page", IntegerArgumentType.integer(1))
-                                .executes(ctx -> {
-                                    int page = IntegerArgumentType.getInteger(ctx, "page");
-                                    return listPage(page);
-                                })))
+                                .executes(ctx -> listPage(IntegerArgumentType.getInteger(ctx, "page")))))
 
                 .build();
     }
 
     private static int listPage(int page) {
+        return withStore(store -> BlockedPlayersUtils.listMsg(store, page, PAGE_SIZE));
+    }
+
+    private static int withStore(Function<BlockedPlayersStore, Component> action) {
         BlockedPlayersStore store = MonobridgeClient.blockedStore;
         if (store == null) return 0;
 
-        audience().sendMessage(BlockedPlayersUtils.listMsg(store, page, PAGE_SIZE));
+        MonobridgeClient.audience.sendMessage(action.apply(store));
         return 1;
     }
 
-    private static void sendUsage(String base, String usage) {
-        Audience audience = MonobridgeClient.audience;
-        if (audience == null) return;
-
-        String display = "/" + base + " " + usage;
-        String suggest = "/" + base + " " + usage.replaceAll("<[^>]+>", "").trim() + " ";
-
-        Component msg = ChatUI.prefix()
-                .append(Component.text("Usage: ", ChatUI.TEXT))
-                .append(
-                        ChatUI.buttonSuggest(
-                                display,
-                                suggest,
-                                ChatUI.hover("Click to paste command"),
-                                ChatUI.BTN
-                        )
-                );
-
-        audience.sendMessage(msg);
-    }
-
-
-    private static Audience audience() {
-        return MonobridgeClient.audience;
+    private static int sendUsage(String base, String usage) {
+        MonobridgeClient.audience.sendMessage(ChatUI.usage(base, usage));
+        return 1;
     }
 }

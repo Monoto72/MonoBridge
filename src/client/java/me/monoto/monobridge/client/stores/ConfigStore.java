@@ -12,7 +12,8 @@ public final class ConfigStore {
 
     public ConfigStore(Path file) {
         this.file = file;
-        this.config = FileUtils.loadJson(file, MainConfig.class, new MainConfig());
+        this.config = FileUtils.loadJson(file, MainConfig.class, MainConfig::new);
+        if (config.botName == null || config.botName.isBlank()) config.botName = MainConfig.DEFAULT_BOT_NAME;
         save();
     }
 
